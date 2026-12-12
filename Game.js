@@ -17,6 +17,17 @@ Game.prototype.init = function (mode, difficultySetting) {
     }
 };
 
+// Recomeca a partida com o mesmo modo e dificuldade (o loop continua rodando).
+Game.prototype.restart = function () {
+    this.init(this.gameMode, this.difficulty);
+};
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'r' || event.key === 'R') {
+        if (PoolGame.gameWorld && PoolGame.gameWorld.gameOver) PoolGame.restart();
+    }
+});
+
 // A simulacao roda em passo fixo (60 ticks/s), independente da taxa de
 // atualizacao do monitor (60/120/144 Hz).
 const TICK_MS = 1000 / 60;
@@ -53,7 +64,7 @@ Game.prototype.updateUI = function () {
     if (curEl) {
         const w = this.gameWorld;
         if (w.gameOver) {
-            curEl.textContent = `Fim de jogo! Player ${w.winner} venceu (F5 para jogar de novo)`;
+            curEl.textContent = `Fim de jogo! Player ${w.winner} venceu (aperte R para jogar de novo)`;
         } else {
             const type = w.getBallType(w.currentPlayer);
             const typeLabel = type === 'red' ? ' (vermelhas)' : type === 'yellow' ? ' (amarelas)' : '';
