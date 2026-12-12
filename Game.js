@@ -17,12 +17,26 @@ Game.prototype.init = function (mode, difficultySetting) {
     }
 };
 
-Game.prototype.mainLoop = function () {
+// A simulacao roda em passo fixo (60 ticks/s), independente da taxa de
+// atualizacao do monitor (60/120/144 Hz).
+const TICK_MS = 1000 / 60;
+const MAX_FRAME_MS = 100;
+
+Game.prototype.mainLoop = function (now) {
     if (!this.gameWorld) return;
+
+    if (now === undefined) now = performance.now();
+    if (this._lastTime === undefined) this._lastTime = now;
+    this._accumulator = (this._accumulator || 0) + Math.min(now - this._lastTime, MAX_FRAME_MS);
+    this._lastTime = now;
 
     Canvas.beginDrawing();
 
-    this.gameWorld.update();
+    while (this._accumulator >= TICK_MS) {
+        this.gameWorld.update();
+        Mouse.reset();
+        this._accumulator -= TICK_MS;
+    }
     this.gameWorld.draw();
     
     Canvas.endDrawing();
