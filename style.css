@@ -11,13 +11,12 @@ body {
             }
             canvas {
                 display: block; 
-                border: 1px solid #555;
                 background-color: #000;
             }
             #game-container {
                 position: relative;
-                width: 1500px; 
-                height: 826px; 
+                width: 100vw; 
+                height: 100vh; 
             }
             #menu-overlay {
                 position: absolute;

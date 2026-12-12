@@ -1,8 +1,10 @@
 function handleMouseMove(evt) {
-    let x = evt.pageX; 
-    let y = evt.pageY; 
-
-    Mouse.position = new Vector2(x, y); 
+    // Posicao em coordenadas do jogo (ja descontando escala/offset do canvas)
+    if (typeof Canvas !== 'undefined') {
+        Mouse.position = Canvas.toGameCoords(evt.clientX, evt.clientY);
+    } else {
+        Mouse.position = new Vector2(evt.clientX, evt.clientY);
+    }
 }
 
 function handleMouseDown(evt) {
