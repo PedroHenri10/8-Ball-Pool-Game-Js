@@ -21,12 +21,15 @@ function GameWorld() {
 
 
     this.pockets = [
-        { x: 41, y: 41, radius: 28 },   
-        { x: 750, y: 25, radius: 28 },  
-        { x: 1459, y: 41, radius: 28 }, 
-        { x: 41, y: 785, radius: 28 },   
-        { x: 750, y: 801, radius: 28 }, 
-        { x: 1459, y: 785, radius: 28 }  
+        // Centro de cada boca de cacapa e raio de captura do CENTRO da bola.
+        // Ficam na borda do pano para que uma bola rente a tabela (centro a
+        // 15px da parede) realmente alcance a cacapa.
+        { x: 60, y: 60, radius: 36 },
+        { x: 750, y: 50, radius: 38 },
+        { x: 1440, y: 60, radius: 36 },
+        { x: 60, y: 765, radius: 36 },
+        { x: 750, y: 775, radius: 38 },
+        { x: 1440, y: 765, radius: 36 }
     ];
 
     this.shotInProgress = false;
@@ -86,7 +89,7 @@ GameWorld.prototype.step = function (delta) {
             const dy = ball.position.y - p.y;
             const dist = Math.sqrt(dx * dx + dy * dy);
 
-            if (dist < p.radius + BALL_RADIUS) {
+            if (dist < p.radius) {
                 this.handlePocketing(ball, i);
                 break;
             }
