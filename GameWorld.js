@@ -21,9 +21,6 @@ function GameWorld() {
 
 
     this.pockets = [
-        // Centro de cada boca de cacapa e raio de captura do CENTRO da bola.
-        // Ficam na borda do pano para que uma bola rente a tabela (centro a
-        // 15px da parede) realmente alcance a cacapa.
         { x: 60, y: 60, radius: 36 },
         { x: 750, y: 50, radius: 38 },
         { x: 1440, y: 60, radius: 36 },
@@ -32,7 +29,6 @@ function GameWorld() {
         { x: 1440, y: 765, radius: 36 }
     ];
 
-    // Estado da tacada atual (reiniciado em endShot)
     this.shotOwnPocketed = false;
     this.shotFoul = false;
     this.shotWhitePocketed = false;
@@ -79,8 +75,6 @@ GameWorld.prototype.handleCollisions = function () {
     }
 };
 
-// Cada update() e um tick de jogo; internamente dividimos em sub-passos para
-// que bolas rapidas nao atravessem umas as outras ou as paredes.
 const PHYSICS_SUBSTEPS = 5;
 
 GameWorld.prototype.step = function (delta) {
@@ -107,7 +101,6 @@ GameWorld.prototype.update = function () {
     if (this.stick) {
         const idle = !this.ballsAreMoving && !this.stick.shot && !this.gameOver;
         const aiTurn = this.isAITurn();
-        // Na vez do computador o mouse e ignorado.
         this.stick.update(idle && !aiTurn);
         if (idle && aiTurn) this.updateAI();
         else this.aiTimer = 0;
@@ -140,7 +133,6 @@ GameWorld.prototype.draw = function () {
     if (this.stick) this.stick.draw();
 };
 
-// No modo PvC o computador joga como Player 2.
 const AI_THINK_TICKS = 70;
 
 GameWorld.prototype.isAITurn = function () {
@@ -170,9 +162,6 @@ GameWorld.prototype.getBallType = function (player) {
     return player === 1 ? this.player1BallType : this.player2BallType;
 };
 
-// Chamado pela fisica sempre que uma bola cai na cacapa. Aqui so registramos
-// o que aconteceu na jogada; o turno e decidido em endShot(), quando todas as
-// bolas param.
 GameWorld.prototype.handlePocketing = function (pocketedBall, ballIndex) {
     this.balls.splice(ballIndex, 1);
 
@@ -220,8 +209,6 @@ GameWorld.prototype.handlePocketing = function (pocketedBall, ballIndex) {
     }
 };
 
-// Procura uma posicao livre (sem sobrepor outras bolas) para recolocar a
-// bola branca depois de uma falta.
 GameWorld.prototype.findFreeWhitePosition = function () {
     const start = this.whiteBall.initialPosition;
     const isFree = (x, y) => this.balls.every(ball => {
@@ -245,7 +232,6 @@ GameWorld.prototype.findFreeWhitePosition = function () {
     return start.copy();
 };
 
-// Chamado uma vez quando todas as bolas pararam depois de uma tacada.
 GameWorld.prototype.endShot = function () {
     const white = this.whiteBall;
 
@@ -259,7 +245,6 @@ GameWorld.prototype.endShot = function () {
         console.log(lost
             ? `Jogador ${this.currentPlayer} encaçapou a bola 8 de forma irregular. DERROTA!`
             : `Jogador ${this.currentPlayer} encaçapou todas as suas bolas e a 8. VITÓRIA!`);
-        // Se a branca caiu, ela volta pra mesa so para o estado ficar consistente.
         if (this.shotWhitePocketed) this.respawnWhiteBall();
         this.resetShotState();
         return;
@@ -268,7 +253,6 @@ GameWorld.prototype.endShot = function () {
     if (this.shotWhitePocketed) this.respawnWhiteBall();
 
     const foul = this.shotWhitePocketed || this.shotFoul;
-    // Continua jogando apenas se encaçapou uma bola propria sem cometer falta.
     if (foul || !this.shotOwnPocketed) {
         this.switchTurn();
     } else {

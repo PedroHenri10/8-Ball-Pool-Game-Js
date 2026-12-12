@@ -14,8 +14,6 @@ function Ball(position, color, type) {
     }
 }
 
-// Atrito de 1.6% por "tick" de fisica (1/100 s de movimento), ajustado
-// proporcionalmente ao delta para funcionar com sub-passos.
 const BALL_FRICTION_PER_TICK = 0.984;
 const BALL_FRICTION_TICK = 1 / 100;
 
@@ -67,8 +65,6 @@ Ball.prototype.collideWithTable = function (table) {
     let vy = this.velocity.y;
     let collided = false;
 
-    // Reposiciona a bola dentro da mesa e so inverte a velocidade se ela
-    // estiver indo em direcao a parede (evita ficar presa vibrando na borda).
     if (this.position.y <= minY) {
         this.position.y = minY;
         if (vy < 0) { vy = -vy; collided = true; }

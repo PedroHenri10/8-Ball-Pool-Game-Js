@@ -31,8 +31,6 @@ Canvas2D.prototype.resizeCanvas = function () {
     this.offset.y = (this._canvas.height - scaledHeight) / 2;
 };
 
-// Converte coordenadas da tela (clientX/clientY) para coordenadas do jogo
-// (1500x826), considerando a escala e o deslocamento do canvas responsivo.
 Canvas2D.prototype.toGameCoords = function (clientX, clientY) {
     const rect = this._canvas.getBoundingClientRect();
     return new Vector2(

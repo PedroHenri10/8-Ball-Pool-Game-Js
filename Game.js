@@ -17,7 +17,6 @@ Game.prototype.init = function (mode, difficultySetting) {
     }
 };
 
-// Recomeca a partida com o mesmo modo e dificuldade (o loop continua rodando).
 Game.prototype.restart = function () {
     this.init(this.gameMode, this.difficulty);
 };
@@ -28,8 +27,6 @@ document.addEventListener('keydown', (event) => {
     }
 });
 
-// A simulacao roda em passo fixo (60 ticks/s), independente da taxa de
-// atualizacao do monitor (60/120/144 Hz).
 const TICK_MS = 1000 / 60;
 const MAX_FRAME_MS = 100;
 
