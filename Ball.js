@@ -14,9 +14,14 @@ function Ball(position, color, type) {
     }
 }
 
+// Atrito de 1.6% por "tick" de fisica (1/100 s de movimento), ajustado
+// proporcionalmente ao delta para funcionar com sub-passos.
+const BALL_FRICTION_PER_TICK = 0.984;
+const BALL_FRICTION_TICK = 1 / 100;
+
 Ball.prototype.update = function (delta) {
     this.position.addTo(this.velocity.mult(delta));
-    this.velocity = this.velocity.mult(0.984);
+    this.velocity = this.velocity.mult(Math.pow(BALL_FRICTION_PER_TICK, delta / BALL_FRICTION_TICK));
     if (this.velocity.length() < 5) {
         this.velocity = new Vector2();
         this.moving = false;

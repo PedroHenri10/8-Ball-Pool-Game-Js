@@ -70,31 +70,38 @@ GameWorld.prototype.handleCollisions = function () {
     }
 };
 
-GameWorld.prototype.update = function () {
-    this.handleCollisions();
-    if (this.stick) this.stick.update();
+// Cada update() e um tick de jogo; internamente dividimos em sub-passos para
+// que bolas rapidas nao atravessem umas as outras ou as paredes.
+const PHYSICS_SUBSTEPS = 5;
 
-    this.ballsAreMoving = false;
+GameWorld.prototype.step = function (delta) {
+    this.handleCollisions();
+
     for (let i = this.balls.length - 1; i >= 0; i--) {
         const ball = this.balls[i];
-        ball.update(DELTA);
-        if (ball.moving) this.ballsAreMoving = true;
+        ball.update(delta);
 
-        
         for (let p of this.pockets) {
             const dx = ball.position.x - p.x;
             const dy = ball.position.y - p.y;
             const dist = Math.sqrt(dx * dx + dy * dy);
 
             if (dist < p.radius + BALL_RADIUS) {
-    this.handlePocketing(ball, i);
-    break;
-}
-
+                this.handlePocketing(ball, i);
+                break;
+            }
         }
-
-
     }
+};
+
+GameWorld.prototype.update = function () {
+    if (this.stick) this.stick.update();
+
+    for (let s = 0; s < PHYSICS_SUBSTEPS; s++) {
+        this.step(DELTA / PHYSICS_SUBSTEPS);
+    }
+
+    this.ballsAreMoving = this.balls.some(ball => ball.moving);
 
     if (!this.ballsAreMoving && this.stick && this.stick.shot) {
         this.stick.reposition(this.whiteBall.position);
