@@ -53,23 +53,35 @@ Ball.prototype.collideWithBall = function (ball) {
 Ball.prototype.collideWithTable = function (table) {
     if (!this.moving) return;
 
+    const minX = table.LeftX + BALL_RADIUS;
+    const maxX = table.RightX - BALL_RADIUS;
+    const minY = table.TopY + BALL_RADIUS;
+    const maxY = table.BottomY - BALL_RADIUS;
+
+    let vx = this.velocity.x;
+    let vy = this.velocity.y;
     let collided = false;
-    if (this.position.y <= table.TopY + BALL_RADIUS) {
-        this.velocity = new Vector2(this.velocity.x, -this.velocity.y);
-        collided = true;
+
+    // Reposiciona a bola dentro da mesa e so inverte a velocidade se ela
+    // estiver indo em direcao a parede (evita ficar presa vibrando na borda).
+    if (this.position.y <= minY) {
+        this.position.y = minY;
+        if (vy < 0) { vy = -vy; collided = true; }
     }
-    if (this.position.x >= table.RightX - BALL_RADIUS) {
-        this.velocity = new Vector2(-this.velocity.x, this.velocity.y);
-        collided = true;
+    if (this.position.y >= maxY) {
+        this.position.y = maxY;
+        if (vy > 0) { vy = -vy; collided = true; }
     }
-    if (this.position.y >= table.BottomY - BALL_RADIUS) {
-        this.velocity = new Vector2(this.velocity.x, -this.velocity.y);
-        collided = true;
+    if (this.position.x <= minX) {
+        this.position.x = minX;
+        if (vx < 0) { vx = -vx; collided = true; }
     }
-    if (this.position.x <= table.LeftX + BALL_RADIUS) {
-        this.velocity = new Vector2(-this.velocity.x, this.velocity.y);
-        collided = true;
+    if (this.position.x >= maxX) {
+        this.position.x = maxX;
+        if (vx > 0) { vx = -vx; collided = true; }
     }
+
+    this.velocity = new Vector2(vx, vy);
     if (collided) this.velocity = this.velocity.mult(0.98);
 };
 
