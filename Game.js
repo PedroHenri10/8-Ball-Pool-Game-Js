@@ -50,7 +50,16 @@ Game.prototype.updateUI = function () {
     const scoreEl = document.getElementById('score');
     const curEl = document.getElementById('current-player');
     if (scoreEl) scoreEl.textContent = `Player 1: ${this.gameWorld.player1Score} | ${this.gameWorld.player2Score} :Player 2`;
-    if (curEl) curEl.textContent = `Current Player: ${this.gameWorld.currentPlayer === 1 ? 'Player 1' : 'Player 2'}`;
+    if (curEl) {
+        const w = this.gameWorld;
+        if (w.gameOver) {
+            curEl.textContent = `Fim de jogo! Player ${w.winner} venceu (F5 para jogar de novo)`;
+        } else {
+            const type = w.getBallType(w.currentPlayer);
+            const typeLabel = type === 'red' ? ' (vermelhas)' : type === 'yellow' ? ' (amarelas)' : '';
+            curEl.textContent = `Current Player: ${w.currentPlayer === 1 ? 'Player 1' : 'Player 2'}${typeLabel}`;
+        }
+    }
 };
 
 let PoolGame = new Game();
