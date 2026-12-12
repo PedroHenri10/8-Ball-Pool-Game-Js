@@ -95,7 +95,10 @@ GameWorld.prototype.step = function (delta) {
 };
 
 GameWorld.prototype.update = function () {
-    if (this.stick) this.stick.update();
+    if (this.stick) {
+        const canShoot = !this.ballsAreMoving && !this.stick.shot;
+        this.stick.update(canShoot);
+    }
 
     for (let s = 0; s < PHYSICS_SUBSTEPS; s++) {
         this.step(DELTA / PHYSICS_SUBSTEPS);

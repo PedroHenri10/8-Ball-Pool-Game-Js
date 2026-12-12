@@ -9,18 +9,44 @@ function Stick(position, onShoot) {
     this.power = 0;
     this.onShoot = onShoot;
     this.shot = false;
+    this.charging = false;
 }
 
-Stick.prototype.update = function () {
-    if (typeof Mouse !== 'undefined' && Mouse.left && Mouse.left.down) {
-        this.increasePower();
-    } else if (this.power > 0) {
-        this.shoot();
+// canShoot: so e true quando todas as bolas estao paradas e o jogo nao acabou.
+Stick.prototype.update = function (canShoot) {
+    if (canShoot === undefined) canShoot = true;
+
+    if (!canShoot) {
+        // Jogada em andamento: cancela qualquer carga e ignora o mouse.
+        this.charging = false;
+        this.power = 0;
+        return;
     }
+
+    const mouseAvailable = typeof Mouse !== 'undefined' && Mouse.left;
+
+    // So comeca a carregar a partir de um clique novo (nao de um botao que
+    // ja estava pressionado enquanto as bolas rolavam).
+    if (mouseAvailable && !this.charging && Mouse.left.pressed) {
+        this.charging = true;
+    }
+
+    if (this.charging) {
+        if (mouseAvailable && Mouse.left.down) {
+            this.increasePower();
+        } else {
+            if (this.power > 0) this.shoot();
+            this.charging = false;
+        }
+    }
+
     this.updateRotation();
 };
 
 Stick.prototype.draw = function () {
+    // O taco some enquanto as bolas estao rolando.
+    if (this.shot) return;
+
     if (sprites.stick) {
         Canvas.drawImage(sprites.stick, this.position, this.origin, this.rotation);
     } else {
@@ -61,5 +87,7 @@ Stick.prototype.shoot = function () {
 Stick.prototype.reposition = function (position) {
     this.position = position.copy ? position.copy() : new Vector2(position.x, position.y);
     this.origin = STICK_ORIGIN.copy();
+    this.power = 0;
+    this.charging = false;
     this.shot = false;
 };
