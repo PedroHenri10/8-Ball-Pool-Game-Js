@@ -105,8 +105,12 @@ GameWorld.prototype.step = function (delta) {
 
 GameWorld.prototype.update = function () {
     if (this.stick) {
-        const canShoot = !this.ballsAreMoving && !this.stick.shot && !this.gameOver;
-        this.stick.update(canShoot);
+        const idle = !this.ballsAreMoving && !this.stick.shot && !this.gameOver;
+        const aiTurn = this.isAITurn();
+        // Na vez do computador o mouse e ignorado.
+        this.stick.update(idle && !aiTurn);
+        if (idle && aiTurn) this.updateAI();
+        else this.aiTimer = 0;
     }
 
     for (let s = 0; s < PHYSICS_SUBSTEPS; s++) {
@@ -134,6 +138,32 @@ GameWorld.prototype.draw = function () {
     for (let i = 0; i < this.balls.length; i++) this.balls[i].draw();
 
     if (this.stick) this.stick.draw();
+};
+
+// No modo PvC o computador joga como Player 2.
+const AI_THINK_TICKS = 70;
+
+GameWorld.prototype.isAITurn = function () {
+    return this.gameMode === 'PvC' && this.currentPlayer === 2 && !this.gameOver;
+};
+
+GameWorld.prototype.updateAI = function () {
+    this.aiTimer = (this.aiTimer || 0) + 1;
+
+    if (!this.aiShot) {
+        this.aiShot = chooseAIShot(this, this.currentPlayer, this.difficulty);
+    }
+
+    // Mostra o taco apontando antes de bater, como se estivesse "pensando".
+    this.stick.rotation = this.aiShot.angle;
+
+    if (this.aiTimer >= AI_THINK_TICKS) {
+        this.stick.power = this.aiShot.power;
+        this.stick.rotation = this.aiShot.angle;
+        this.stick.shoot();
+        this.aiShot = null;
+        this.aiTimer = 0;
+    }
 };
 
 GameWorld.prototype.getBallType = function (player) {
