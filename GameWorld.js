@@ -32,8 +32,14 @@ function GameWorld() {
         { x: 1440, y: 765, radius: 36 }
     ];
 
-    this.shotInProgress = false;
-    this.turnMadeValidPocket = false;
+    // Estado da tacada atual (reiniciado em endShot)
+    this.shotOwnPocketed = false;
+    this.shotFoul = false;
+    this.shotWhitePocketed = false;
+    this.shotBlackPocketed = false;
+
+    this.gameOver = false;
+    this.winner = null;
 
     this.whiteBall = this.balls[this.balls.length - 1];
     this.stick = new Stick(new Vector2(this.whiteBall.position.x, this.whiteBall.position.y), this.whiteBall.shoot.bind(this.whiteBall));
@@ -99,7 +105,7 @@ GameWorld.prototype.step = function (delta) {
 
 GameWorld.prototype.update = function () {
     if (this.stick) {
-        const canShoot = !this.ballsAreMoving && !this.stick.shot;
+        const canShoot = !this.ballsAreMoving && !this.stick.shot && !this.gameOver;
         this.stick.update(canShoot);
     }
 
@@ -109,9 +115,8 @@ GameWorld.prototype.update = function () {
 
     this.ballsAreMoving = this.balls.some(ball => ball.moving);
 
-    if (!this.ballsAreMoving && this.stick && this.stick.shot) {
-        this.stick.reposition(this.whiteBall.position);
-        this.switchTurn(); 
+    if (!this.ballsAreMoving && this.stick && this.stick.shot && !this.gameOver) {
+        this.endShot();
     }
 };
 
@@ -131,69 +136,131 @@ GameWorld.prototype.draw = function () {
     if (this.stick) this.stick.draw();
 };
 
+GameWorld.prototype.getBallType = function (player) {
+    return player === 1 ? this.player1BallType : this.player2BallType;
+};
+
+// Chamado pela fisica sempre que uma bola cai na cacapa. Aqui so registramos
+// o que aconteceu na jogada; o turno e decidido em endShot(), quando todas as
+// bolas param.
 GameWorld.prototype.handlePocketing = function (pocketedBall, ballIndex) {
-    pocketedBall.inHole = true;
+    this.balls.splice(ballIndex, 1);
+
+    if (this.gameOver) return;
 
     if (pocketedBall.type === 'white') {
-    this.balls.splice(ballIndex, 1);
-    console.log("FALTA! Bola branca encaçapada.");
-
-    this.whiteBall.position = this.whiteBall.initialPosition.copy();
-    this.whiteBall.velocity = new Vector2(0, 0);
-
-    this.balls.push(this.whiteBall); 
-    this.switchTurn(); 
-    return; 
-}
-
-
-    if (pocketedBall.type === 'black') {
-        this.balls.splice(ballIndex, 1); 
-
-        const currentPlayerBallType = this.currentPlayer === 1 ? this.player1BallType : this.player2BallType;
-        let playerBallsRemaining = this.balls.some(ball => ball.type === currentPlayerBallType);
-
-        if (playerBallsRemaining) {
-            console.log(`Jogador ${this.currentPlayer} encaçapou a bola 8 cedo demais. DERROTA!`);
-        } else {
-            console.log(`Jogador ${this.currentPlayer} encaçapou todas as suas bolas e a 8. VITÓRIA!`);
-        }
+        console.log("FALTA! Bola branca encaçapada.");
+        pocketedBall.velocity = new Vector2(0, 0);
+        pocketedBall.moving = false;
+        this.shotWhitePocketed = true;
         return;
     }
 
-    this.balls.splice(ballIndex, 1); 
+    if (pocketedBall.type === 'black') {
+        this.shotBlackPocketed = true;
+        return;
+    }
 
     const pocketedType = pocketedBall.type;
 
-    if (this.firstBallPocketed) {
-        console.log(`Primeira bola encaçapada: ${pocketedType}. Tipos definidos!`);
+    // Primeira bola encacapada do jogo define o lado de cada jogador.
+    if (this.player1BallType === null) {
+        const otherType = (pocketedType === 'red') ? 'yellow' : 'red';
         if (this.currentPlayer === 1) {
             this.player1BallType = pocketedType;
-            this.player2BallType = (pocketedType === 'red') ? 'yellow' : 'red';
-            this.player1Score++;
+            this.player2BallType = otherType;
         } else {
             this.player2BallType = pocketedType;
-            this.player1BallType = (pocketedType === 'red') ? 'yellow' : 'red';
-            this.player2Score++;
+            this.player1BallType = otherType;
         }
-        this.firstBallPocketed = false; 
-        return;
+        this.firstBallPocketed = false;
+        console.log(`Primeira bola encaçapada: ${pocketedType}. Tipos definidos!`);
     }
 
-    const currentPlayerBallType = this.currentPlayer === 1 ? this.player1BallType : this.player2BallType;
-    
-    if (pocketedType === currentPlayerBallType) {
+    if (pocketedType === this.getBallType(this.currentPlayer)) {
         if (this.currentPlayer === 1) this.player1Score++;
         else this.player2Score++;
-        
-        console.log(`Jogador ${this.currentPlayer} encaçapou sua bola (${pocketedType}). Continua a jogar.`);
+        this.shotOwnPocketed = true;
+        console.log(`Jogador ${this.currentPlayer} encaçapou sua bola (${pocketedType}).`);
     } else {
         if (this.currentPlayer === 1) this.player2Score++;
         else this.player1Score++;
-        
+        this.shotFoul = true;
         console.log(`FALTA! Jogador ${this.currentPlayer} encaçapou a bola do oponente (${pocketedType}).`);
-        this.switchTurn();
     }
+};
+
+// Procura uma posicao livre (sem sobrepor outras bolas) para recolocar a
+// bola branca depois de uma falta.
+GameWorld.prototype.findFreeWhitePosition = function () {
+    const start = this.whiteBall.initialPosition;
+    const isFree = (x, y) => this.balls.every(ball => {
+        if (ball === this.whiteBall) return true;
+        const dx = ball.position.x - x;
+        const dy = ball.position.y - y;
+        return Math.sqrt(dx * dx + dy * dy) > BALL_DIAMETER + 2;
+    });
+
+    for (let dx = 0; dx <= 300; dx += 10) {
+        for (const sign of [0, -1, 1]) {
+            for (let dy = 0; dy <= 200; dy += 10) {
+                const x = start.x - dx;
+                const y = start.y + sign * dy;
+                if (x < this.table.LeftX + BALL_RADIUS + 5) continue;
+                if (y < this.table.TopY + BALL_RADIUS + 5 || y > this.table.BottomY - BALL_RADIUS - 5) continue;
+                if (isFree(x, y)) return new Vector2(x, y);
+            }
+        }
+    }
+    return start.copy();
+};
+
+// Chamado uma vez quando todas as bolas pararam depois de uma tacada.
+GameWorld.prototype.endShot = function () {
+    const white = this.whiteBall;
+
+    if (this.shotBlackPocketed) {
+        const myType = this.getBallType(this.currentPlayer);
+        const hasBallsLeft = myType === null || this.balls.some(ball => ball.type === myType);
+        const lost = hasBallsLeft || this.shotWhitePocketed || this.shotFoul;
+
+        this.gameOver = true;
+        this.winner = lost ? (this.currentPlayer === 1 ? 2 : 1) : this.currentPlayer;
+        console.log(lost
+            ? `Jogador ${this.currentPlayer} encaçapou a bola 8 de forma irregular. DERROTA!`
+            : `Jogador ${this.currentPlayer} encaçapou todas as suas bolas e a 8. VITÓRIA!`);
+        // Se a branca caiu, ela volta pra mesa so para o estado ficar consistente.
+        if (this.shotWhitePocketed) this.respawnWhiteBall();
+        this.resetShotState();
+        return;
+    }
+
+    if (this.shotWhitePocketed) this.respawnWhiteBall();
+
+    const foul = this.shotWhitePocketed || this.shotFoul;
+    // Continua jogando apenas se encaçapou uma bola propria sem cometer falta.
+    if (foul || !this.shotOwnPocketed) {
+        this.switchTurn();
+    } else {
+        console.log(`Jogador ${this.currentPlayer} continua a jogar.`);
+    }
+
+    this.resetShotState();
+    this.stick.reposition(white.position);
+};
+
+GameWorld.prototype.respawnWhiteBall = function () {
+    this.whiteBall.position = this.findFreeWhitePosition();
+    this.whiteBall.velocity = new Vector2(0, 0);
+    this.whiteBall.moving = false;
+    this.balls.push(this.whiteBall);
+};
+
+GameWorld.prototype.resetShotState = function () {
+    this.shotOwnPocketed = false;
+    this.shotFoul = false;
+    this.shotWhitePocketed = false;
+    this.shotBlackPocketed = false;
 };
 
 GameWorld.prototype.switchTurn = function () {
